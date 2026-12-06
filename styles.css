@@ -1,0 +1,250 @@
+/* Brainboard. Uses theme variables so it follows Minimal, light and dark. */
+
+/* Let the board note use the full pane width. */
+.brainboard-page {
+  --file-line-width: 1180px;
+  --line-width: 1180px;
+  --line-width-wide: 1180px;
+  --max-width: 96%;
+}
+.brainboard-page .markdown-preview-sizer,
+.brainboard-page .cm-sizer {
+  max-width: min(1180px, 96%) !important;
+}
+.brainboard-page .inline-title,
+.brainboard-page .metadata-container {
+  display: none;
+}
+
+.brainboard {
+  --bb-gap: 14px;
+  --bb-radius: 12px;
+  --bb-sheet: var(--background-secondary);
+  font-size: var(--font-ui-medium);
+  line-height: 1.45;
+}
+.brainboard a { text-decoration: none; }
+
+/* header */
+.bb-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.bb-date {
+  font-size: 1.6em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.bb-meta { display: flex; align-items: center; gap: 10px; }
+.bb-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bb-sheet);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+.bb-pill.is-hot { background: var(--interactive-accent); color: var(--text-on-accent); }
+.bb-muted { color: var(--text-faint); font-size: var(--font-ui-small); }
+
+/* capture */
+.bb-capture { display: flex; gap: 6px; margin-bottom: 10px; }
+.brainboard .bb-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  font-size: var(--font-ui-medium);
+}
+.brainboard .bb-input:focus { border-color: var(--interactive-accent); box-shadow: none; }
+.brainboard .bb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bb-btn-icon { display: inline-flex; }
+.bb-btn-icon svg { width: 16px; height: 16px; }
+
+/* tag chips */
+.bb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--bb-gap); }
+.brainboard .bb-chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: var(--font-ui-small);
+  background: var(--bb-sheet);
+  color: var(--text-muted);
+  box-shadow: none;
+  border: none;
+  cursor: pointer;
+}
+.brainboard .bb-chip.is-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+
+/* sheets and grid */
+.bb-top {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bb-gap);
+  margin-bottom: 8px;
+}
+.bb-top > .bb-wide { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+  .bb-top { grid-template-columns: minmax(0, 1fr); }
+}
+.bb-sheet, .bb-card {
+  background: var(--bb-sheet);
+  border-radius: var(--bb-radius);
+  padding: 12px 14px;
+  min-width: 0;
+}
+.brainboard .bb-h {
+  margin: 18px 0 8px;
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.bb-sheet > .bb-h { margin-top: 0; }
+.bb-sub {
+  margin: 10px 0 2px;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  color: var(--text-faint);
+}
+.bb-sub:first-of-type { margin-top: 0; }
+.bb-sub.is-overdue { color: var(--text-error); }
+.bb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: var(--bb-gap);
+}
+
+/* tasks */
+.brainboard ul.bb-tasks { list-style: none; margin: 2px 0; padding: 0; }
+.brainboard .bb-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+  margin: 0;
+}
+.brainboard .bb-task::before { display: none; }
+.brainboard .bb-task.is-sub { padding-left: 22px; }
+.brainboard .bb-task .task-list-item-checkbox { margin: 3px 0 0; flex: none; }
+.brainboard .bb-task.is-done { opacity: 0.4; text-decoration: line-through; }
+.bb-task-body { min-width: 0; flex: 1; }
+.bb-task-text p, .bb-q-text p { margin: 0; }
+.bb-task-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 1px; }
+.bb-tag { color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.bb-due.is-late { color: var(--text-error); font-weight: 600; }
+.bb-due.is-today { color: var(--interactive-accent); font-weight: 600; }
+.brainboard .bb-src { font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.bb-empty { color: var(--text-faint); font-size: var(--font-ui-small); padding: 4px 0; }
+
+/* questions */
+.bb-q { padding: 8px 0; border-top: 1px solid var(--background-modifier-border); }
+.bb-sheet > .bb-h + .bb-q { border-top: none; padding-top: 0; }
+.bb-q.is-answered { opacity: 0.55; }
+.bb-answer { display: flex; gap: 6px; margin-top: 6px; }
+.brainboard .bb-answer .bb-input, .brainboard .bb-answer .bb-btn { height: 30px; }
+.brainboard .bb-answer .bb-btn { padding: 0 8px; }
+
+/* cards */
+.bb-card { display: flex; flex-direction: column; gap: 4px; }
+.bb-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.brainboard .bb-card-title { font-weight: 650; color: var(--text-normal); font-size: 1.05em; }
+.bb-card-tags { display: flex; gap: 6px; }
+.bb-summary { color: var(--text-muted); font-size: var(--font-ui-small); margin-bottom: 4px; }
+.bb-card-foot { margin-top: auto; padding-top: 4px; }
+
+/* folds */
+.bb-fold { margin-top: 10px; }
+.bb-fold > summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+}
+.bb-paused { margin-top: 18px; }
+.bb-row { padding: 3px 0; }
+.bb-error { color: var(--text-error); }
+
+@media (max-width: 600px) {
+  .bb-capture { flex-wrap: wrap; }
+  .bb-capture .bb-input { flex-basis: 100%; }
+}
+
+/* sort progress */
+.bb-progress { display: flex; align-items: center; gap: 8px; }
+.bb-track {
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--background-modifier-border);
+  overflow: hidden;
+}
+.bb-fill { height: 100%; background: var(--interactive-accent); transition: width 0.4s ease; }
+.brainboard .bb-meta .bb-btn { height: 28px; padding: 0 10px; font-size: var(--font-ui-small); }
+.bb-head.is-compact .bb-meta { display: none; }
+.bb-head.is-compact .bb-date { font-size: 1.3em; }
+
+/* calendar */
+.bb-sub.is-today { color: var(--interactive-accent); }
+.bb-event { display: flex; gap: 10px; padding: 3px 0; }
+.bb-event-time {
+  flex: none;
+  width: 92px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-variant-numeric: tabular-nums;
+  padding-top: 1px;
+}
+.bb-event-body { min-width: 0; }
+.bb-fetched { margin-top: 8px; }
+.bb-fetched.is-stale { color: var(--text-warning); }
+
+/* per-task date menu */
+.brainboard .bb-when {
+  flex: none;
+  align-self: flex-start;
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  margin-left: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: var(--text-faint);
+  opacity: 0;
+  cursor: pointer;
+}
+.brainboard .bb-when svg { width: 14px; height: 14px; }
+.brainboard .bb-task:hover .bb-when,
+.brainboard .bb-when:focus-visible { opacity: 1; }
+.brainboard .bb-when:hover { color: var(--interactive-accent); background: var(--background-modifier-hover); }
+@media (hover: none) {
+  .brainboard .bb-when { opacity: 0.6; }
+}
+.bb-date-input { width: 100%; height: 36px; font-size: var(--font-ui-medium); }
+.bb-modal-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+/* > [!claude] callouts: Ted's notes to Claude, in any note */
+.callout[data-callout="claude"] {
+  --callout-color: 217, 119, 87;
+  --callout-icon: lucide-bot;
+}
