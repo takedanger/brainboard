@@ -29,7 +29,7 @@ V=$(python3 -c 'import json; print(json.load(open("manifest.json"))["version"])'
 # First run: create the GitHub repo and push.
 if ! git remote get-url origin >/dev/null 2>&1; then
   git add -A
-  git commit -q -m "Brainboard $V" || true
+  git diff --cached --quiet || git commit -q -m "Brainboard $V"
   gh repo create brainboard --public --source . --push \
     --description "Ted's Obsidian dashboard plugin (installed via BRAT)"
 fi
@@ -40,7 +40,7 @@ if gh release view "$V" >/dev/null 2>&1; then
 fi
 
 git add -A
-git commit -q -m "Brainboard $V" || true
+git diff --cached --quiet || git commit -q -m "Brainboard $V"
 git push -q
 gh release create "$V" main.js manifest.json styles.css --title "$V" --notes "Brainboard $V"
 echo "Published $V. On the phone: BRAT → Check for updates."
