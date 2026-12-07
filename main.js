@@ -172,6 +172,45 @@ module.exports = class BrainboardPlugin extends Plugin {
 
     this.addRibbonIcon("brain", "Open Brainboard", () => this.openBoard());
     this.addCommand({ id: "open", name: "Open Brainboard", callback: () => this.openBoard() });
+
+    // Loading the Brainboard workspace (the ribbon button, or Homepage at startup) strips
+    // Iconize's icons off the explorer rows, and Iconize's own redraw skips folder rows.
+    // After any layout change, put back whatever's missing.
+    this.registerEvent(this.app.workspace.on("layout-change", () => this.queueIconRepair()));
+    this.app.workspace.onLayoutReady(() => this.queueIconRepair());
+    this.register(() => window.clearTimeout(this.iconRepairTimer));
+  }
+
+  queueIconRepair() {
+    window.clearTimeout(this.iconRepairTimer);
+    this.iconRepairTimer = window.setTimeout(() => this.repairIcons(), 400);
+  }
+
+  repairIcons() {
+    const ip = this.app.plugins?.plugins?.["obsidian-icon-folder"];
+    if (!ip) return;
+    const data = (ip.getData ? ip.getData() : ip.data) || {};
+    const paths = Object.keys(data).filter((p) => p !== "settings");
+    // Iconize's own redraw skips folder rows after the wipe, so draw the missing icons
+    // ourselves, the same way Iconize does: a div.iconize-icon[data-icon] before the title,
+    // filled through Iconize's public API.
+    const api = ip.getApi ? ip.getApi(ip) : ip.api;
+    if (!api?.setIconForNode) return;
+    for (const leaf of this.app.workspace.getLeavesOfType("file-explorer")) {
+      for (const p of paths) {
+        const item = leaf.view?.fileItems?.[p];
+        const el = item && (item.titleEl || item.selfEl);
+        if (!el || !el.isConnected || el.querySelector(".iconize-icon")) continue;
+        const value = data[p];
+        const iconName = typeof value === "string" ? value : value?.iconName;
+        if (!iconName) continue;
+        const color = typeof value === "string" ? undefined : value?.iconColor;
+        const inner = item.titleInnerEl || item.innerEl;
+        const node = el.createDiv({ cls: "iconize-icon", attr: { "data-icon": iconName } });
+        api.setIconForNode(iconName, node, color);
+        if (inner && inner.parentElement === el) el.insertBefore(node, inner);
+      }
+    }
   }
 
   async openBoard() {
