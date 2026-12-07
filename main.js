@@ -1,5 +1,5 @@
 /*
- * Brainboard: a live dashboard for the Second Brain vault.
+ * Brainboard: a live dashboard for the Brainbox vault.
  *
  * Put a ```brainboard``` code block in any note (Brainboard/Brainboard - Tasks.md has `show: top`, Brainboard - Projects.md has `show: cards`).
  * It reads Projects/, Ongoing/ and Claude/To-do.md through Obsidian's metadata cache,

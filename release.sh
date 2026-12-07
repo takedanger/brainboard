@@ -7,7 +7,7 @@
 # The vault copy is the working copy (edit and test there); this repo is only the shipping crate.
 set -euo pipefail
 
-SRC="$HOME/Library/CloudStorage/Dropbox/Obsidian/Second Brain/.obsidian/plugins/brainboard"
+SRC="$HOME/Library/CloudStorage/Dropbox/Obsidian/Brainbox/.obsidian/plugins/brainboard"
 cd "${0:A:h}"
 
 if [[ $# -gt 0 ]]; then
