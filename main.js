@@ -704,7 +704,7 @@ class Board extends MarkdownRenderChild {
     const input = cap.createEl("input", {
       type: "text",
       cls: "bb-input",
-      attr: { placeholder: "Add a to-do…  #tag  @fri  @12-24  (⌘↵ sends to the Inbox instead)", "data-key": "capture" },
+      attr: { placeholder: "Add a to-do…  #tag  @fri  @12-24", "data-key": "capture" },
     });
     input.value = st.draft;
     input.oninput = () => (st.draft = input.value);
@@ -719,7 +719,7 @@ class Board extends MarkdownRenderChild {
     input.onkeydown = (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        send(e.metaKey || e.ctrlKey);
+        send(false);
       }
     };
     this.button(cap, "plus", "To-do", () => send(false), "mod-cta");
@@ -911,8 +911,13 @@ class Board extends MarkdownRenderChild {
     const t = today();
     const days = cal.days.filter((d) => d.date >= t && d.events.length);
     if (!days.length) sheet.createDiv({ cls: "bb-empty", text: "Nothing on the calendar for the next two weeks." });
+    let week = null;
     for (const d of days) {
       const m = moment(d.date, "YYYY-MM-DD");
+      // A rule between weeks (Sunday | Monday). Days with nothing on are skipped, so compare ISO weeks.
+      const wk = m.format("GGGG-WW");
+      if (week && wk !== week) sheet.createDiv("bb-week-break");
+      week = wk;
       const label = d.date === t ? "Today" : m.diff(moment().startOf("day"), "days") === 1 ? "Tomorrow" : m.format("dddd, MMM D");
       sheet.createDiv({ cls: "bb-sub" + (d.date === t ? " is-today" : ""), text: label });
       for (const ev of d.events) {

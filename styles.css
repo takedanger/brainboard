@@ -203,6 +203,8 @@
 /* calendar */
 .bb-sub.is-today { color: var(--interactive-accent); }
 .bb-event { display: flex; gap: 10px; padding: 3px 0; }
+.bb-week-break { border-top: 1px solid var(--background-modifier-border); margin: 12px 0 0; }
+.bb-week-break + .bb-sub { margin-top: 10px; }
 .bb-event-time {
   flex: none;
   width: 92px;
