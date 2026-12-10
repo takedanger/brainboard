@@ -2,11 +2,12 @@
  * Brainboard: a live dashboard for the Brainbox vault.
  *
  * Put a ```brainboard``` code block in any note (Brainboard/Brainboard - Tasks.md has `show: top`, Brainboard - Projects.md has `show: cards`).
- * It reads Projects/, Ongoing/ and Claude/To-do.md through Obsidian's metadata cache,
+ * It reads Projects/, Ongoing/, D&D/ and Claude/To-do.md through Obsidian's metadata cache,
  * so it re-renders on its own whenever a note changes.
  *
  * Conventions it relies on (see Claude/TED.md and the project notes):
- *   frontmatter: type (project|ongoing), status, summary, tags
+ *   frontmatter: type (project|ongoing), status, summary, tags; lk (a LegendKeeper project alias: canon lives there)
+ *   folders: D&D/ notes are always ongoing and get their own row on the cards page
  *   tasks: "- [ ]" lines; "📅 YYYY-MM-DD" = due; "#someday" = low priority
  *   sections: "## Next…" and "## Open loops" feed the cards
  *   questions: tasks starting Check:/Decide:/Answer, or ending in "?"
@@ -32,6 +33,7 @@ const {
 const BOARD_NOTE = "Brainboard/Brainboard - Tasks.md";
 const BOARD_WORKSPACE = "Brainboard";
 const TODO_NOTE = "Claude/To-do.md";
+const DND = "D&D/";
 const INBOX = "Inbox";
 const LAST_SORT = "Claude/last-sort.md";
 const CALENDAR = "Claude/calendar.md";
@@ -235,7 +237,8 @@ module.exports = class BrainboardPlugin extends Plugin {
   async collect() {
     const { vault, metadataCache } = this.app;
     const files = vault.getMarkdownFiles().filter(
-      (f) => f.path === TODO_NOTE || f.path.startsWith("Projects/") || f.path.startsWith("Ongoing/")
+      (f) =>
+        f.path === TODO_NOTE || f.path.startsWith("Projects/") || f.path.startsWith("Ongoing/") || f.path.startsWith(DND)
     );
     const notes = [];
     for (const file of files) {
@@ -274,8 +277,15 @@ module.exports = class BrainboardPlugin extends Plugin {
       notes.push({
         file,
         name: file.basename,
-        type: file.path === TODO_NOTE ? "todo" : fm.type || (file.path.startsWith("Ongoing/") ? "ongoing" : "project"),
-        status: String(fm.status || (file.path.startsWith("Ongoing/") ? "ongoing" : "active")).toLowerCase(),
+        dnd: file.path.startsWith(DND),
+        type:
+          file.path === TODO_NOTE
+            ? "todo"
+            : file.path.startsWith(DND)
+            ? "ongoing"
+            : fm.type || (file.path.startsWith("Ongoing/") ? "ongoing" : "project"),
+        status: String(fm.status || (file.path.startsWith("Project") ? "active" : "ongoing")).toLowerCase(),
+        lk: fm.lk ? String(fm.lk) : "",
         summary: fm.summary || "",
         updated: fm.updated ? String(fm.updated) : "",
         tags,
@@ -774,20 +784,38 @@ class Board extends MarkdownRenderChild {
 
     // ----- cards -----
     if (!showCards) return;
-    const cardsFor = (pred, label) => {
-      const list = notes
+    const pick = (pred) =>
+      notes
         .filter(pred)
         .filter((n) => !st.tag || n.tags.includes(st.tag) || n.tasks.some(tagOk))
         .sort((a, b) => b.updated.localeCompare(a.updated) || a.name.localeCompare(b.name));
-      if (!list.length) return;
-      root.createEl("h3", { cls: "bb-h", text: label });
-      const grid = root.createDiv("bb-grid");
+    const cards = root.createDiv("bb-cards");
+    const half = (parent, label, list) => {
+      const h = parent.createDiv("bb-half");
+      h.createEl("h3", { cls: "bb-h", text: label });
+      if (!list.length) h.createDiv({ cls: "bb-empty", text: st.tag ? `Nothing tagged #${st.tag}.` : "Nothing here." });
+      const grid = h.createDiv("bb-grid is-two");
       list.forEach((n) => this.card(grid, n, tagOk));
     };
-    cardsFor((n) => n.type === "project" && !paused(n), "Projects");
-    cardsFor((n) => n.type === "ongoing", "Ongoing");
+    // Projects on the left, Ongoing on the right, a thin rule between.
+    const projects = pick((n) => n.type === "project" && !n.dnd && !paused(n));
+    const ongoing = pick((n) => n.type === "ongoing" && !n.dnd);
+    if (projects.length || ongoing.length) {
+      const split = cards.createDiv("bb-split");
+      half(split, "Projects", projects);
+      split.createDiv("bb-split-rule");
+      half(split, "Ongoing", ongoing);
+    }
+    // D&D: its own row, all ongoing; LegendKeeper holds the canon.
+    const dnd = pick((n) => n.dnd && !paused(n));
+    if (dnd.length) {
+      const h = cards.createEl("h3", { cls: "bb-h", text: "D&D " });
+      h.createSpan({ cls: "bb-h-note", text: "· canon lives in LegendKeeper" });
+      const grid = cards.createDiv("bb-grid is-four");
+      dnd.forEach((n) => this.card(grid, n, tagOk));
+    }
 
-    const rest = notes.filter((n) => n.type === "project" && paused(n));
+    const rest = notes.filter((n) => (n.type === "project" || n.dnd) && paused(n));
     if (rest.length) {
       const d = root.createEl("details", { cls: "bb-fold bb-paused" });
       d.createEl("summary", { text: `Paused & parked (${rest.length})` });
@@ -944,6 +972,10 @@ class Board extends MarkdownRenderChild {
     this.link(h, n.file, n.name, "bb-card-title");
     const tags = h.createDiv("bb-card-tags");
     n.tags.forEach((tg) => tags.createSpan({ cls: "bb-tag", text: tg }));
+    if (n.lk) {
+      const lk = tags.createSpan({ cls: "bb-tag bb-lk", text: "LK" });
+      lk.setAttr("aria-label", `Canon lives in LegendKeeper (${n.lk}); this note only tracks where your head is`);
+    }
     if (n.summary) card.createDiv({ cls: "bb-summary", text: n.summary });
 
     const mine = n.tasks.filter((x) => !x.someday && tagOk(x));

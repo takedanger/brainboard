@@ -131,6 +131,30 @@
   gap: var(--bb-gap);
 }
 
+/* cards page: Projects | Ongoing, then D&D across all four columns.
+   The split's gap is half a card gap either side of a 1px rule, so its columns line up with the D&D row. */
+.bb-cards { container-type: inline-size; }
+.bb-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  column-gap: calc(var(--bb-gap) / 2);
+}
+.bb-half { min-width: 0; }
+.bb-split-rule { background: var(--background-modifier-border); margin-top: 18px; }
+.bb-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bb-grid.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.brainboard .bb-h-note { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--text-faint); }
+.brainboard .bb-tag.bb-lk { color: var(--text-accent); font-weight: 600; cursor: help; }
+@container (max-width: 1000px) {
+  .bb-grid.is-two { grid-template-columns: minmax(0, 1fr); }
+  .bb-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 640px) {
+  .bb-split { grid-template-columns: minmax(0, 1fr); }
+  .bb-split-rule { display: none; }
+  .bb-grid.is-four { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* tasks */
 .brainboard ul.bb-tasks { list-style: none; margin: 2px 0; padding: 0; }
 .brainboard .bb-task {
