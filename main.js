@@ -1,7 +1,7 @@
 /*
  * Brainboard: a live dashboard for the Brainbox vault.
  *
- * Put a ```brainboard``` code block in any note (Brainboard/Brainboard - Tasks.md has `show: top`, Brainboard - Projects.md has `show: cards`).
+ * Put a ```brainboard``` code block in any note (Brainboard/Brainboard - Tasks.md has `show: top`, Brainboard - Projects.md has `show: cards`, Brainboard - D&D.md has `show: dnd`).
  * It reads Projects/, Ongoing/, D&D/ and Claude/To-do.md through Obsidian's metadata cache,
  * so it re-renders on its own whenever a note changes.
  *
@@ -595,7 +595,7 @@ module.exports = class BrainboardPlugin extends Plugin {
 class Board extends MarkdownRenderChild {
   constructor(plugin, el, sourcePath, mode = "all") {
     super(el);
-    this.mode = mode; // all | top | cards
+    this.mode = mode; // all | top | cards | dnd
     this.plugin = plugin;
     this.app = plugin.app;
     this.sourcePath = sourcePath;
@@ -662,14 +662,18 @@ class Board extends MarkdownRenderChild {
     const paused = (n) => /paused|parked|done|archived/.test(n.status);
     const live = all.filter((x) => !paused(x.note) || x.ask);
 
-    const showTop = this.mode !== "cards";
+    const dndOnly = this.mode === "dnd";
+    const showTop = this.mode !== "cards" && !dndOnly;
     const showCards = this.mode !== "top";
+    const showDnd = this.mode === "all" || dndOnly;
+    const tagOn = dndOnly ? null : st.tag; // the D&D page ignores the tag chips: it's all #dnd
 
     // ----- header -----
     const head = root.createDiv("bb-head");
     if (!showTop) head.addClass("is-compact");
     const title = head.createDiv("bb-title");
-    title.createEl("div", { cls: "bb-date", text: showTop ? moment().format("dddd, MMMM D") : "Projects & ongoing" });
+    title.createEl("div", { cls: "bb-date", text: showTop ? moment().format("dddd, MMMM D") : dndOnly ? "D&D" : "Projects & ongoing" });
+    if (dndOnly) title.createDiv({ cls: "bb-h-note", text: "Canon lives in LegendKeeper; these notes track where your head is." });
     const meta = head.createDiv("bb-meta");
     const inbox = meta.createEl("a", {
       cls: "bb-pill" + (data.inboxCount ? " is-hot" : ""),
@@ -737,6 +741,7 @@ class Board extends MarkdownRenderChild {
 
     // ----- tag filter -----
     const chips = root.createDiv("bb-chips");
+    if (dndOnly) chips.hide();
     const chip = (label, val) => {
       const c = chips.createEl("button", { cls: "bb-chip" + (st.tag === val ? " is-on" : ""), text: label });
       c.onclick = () => {
@@ -787,8 +792,9 @@ class Board extends MarkdownRenderChild {
     const pick = (pred) =>
       notes
         .filter(pred)
-        .filter((n) => !st.tag || n.tags.includes(st.tag) || n.tasks.some(tagOk))
+        .filter((n) => !tagOn || n.tags.includes(tagOn) || n.tasks.some(tagOk))
         .sort((a, b) => b.updated.localeCompare(a.updated) || a.name.localeCompare(b.name));
+    const cardOk = dndOnly ? () => true : tagOk;
     const cards = root.createDiv("bb-cards");
     const half = (parent, label, list) => {
       const h = parent.createDiv("bb-half");
@@ -800,22 +806,25 @@ class Board extends MarkdownRenderChild {
     // Projects on the left, Ongoing on the right, a thin rule between.
     const projects = pick((n) => n.type === "project" && !n.dnd && !paused(n));
     const ongoing = pick((n) => n.type === "ongoing" && !n.dnd);
-    if (projects.length || ongoing.length) {
+    if (!dndOnly && (projects.length || ongoing.length)) {
       const split = cards.createDiv("bb-split");
       half(split, "Projects", projects);
       split.createDiv("bb-split-rule");
       half(split, "Ongoing", ongoing);
     }
     // D&D: its own row, all ongoing; LegendKeeper holds the canon.
-    const dnd = pick((n) => n.dnd && !paused(n));
+    // On the cards page only in "all" mode; Brainboard - D&D has a page of its own.
+    const dnd = showDnd ? pick((n) => n.dnd && !paused(n)) : [];
     if (dnd.length) {
-      const h = cards.createEl("h3", { cls: "bb-h", text: "D&D " });
-      h.createSpan({ cls: "bb-h-note", text: "· canon lives in LegendKeeper" });
+      if (!dndOnly) {
+        const h = cards.createEl("h3", { cls: "bb-h", text: "D&D " });
+        h.createSpan({ cls: "bb-h-note", text: "· canon lives in LegendKeeper" });
+      }
       const grid = cards.createDiv("bb-grid is-four");
-      dnd.forEach((n) => this.card(grid, n, tagOk));
+      dnd.forEach((n) => this.card(grid, n, cardOk));
     }
 
-    const rest = notes.filter((n) => (n.type === "project" || n.dnd) && paused(n));
+    const rest = notes.filter((n) => paused(n) && (dndOnly ? n.dnd : n.dnd ? showDnd : n.type === "project"));
     if (rest.length) {
       const d = root.createEl("details", { cls: "bb-fold bb-paused" });
       d.createEl("summary", { text: `Paused & parked (${rest.length})` });
