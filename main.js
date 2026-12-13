@@ -11,6 +11,7 @@
  *   tasks: "- [ ]" lines; "📅 YYYY-MM-DD" = due; "#someday" = low priority
  *   sections: "## Next…" and "## Open loops" feed the cards
  *   questions: tasks starting Check:/Decide:/Answer, or ending in "?"
+ *   handoffs: "@claude" anywhere in a line (or a "> [!claude]" callout), outside Archive/ and code spans
  *
  * Writes it makes directly: ticking a task (adds ✅ date), adding a to-do to Claude/To-do.md.
  * Writes it routes through Inbox/ for Claude's sort: notes and answers.
@@ -47,6 +48,8 @@ const ASK_SECTIONS = /yours to answer|questions for ted/i;
 const DUE_RE = /📅\s*(\d{4}-\d{2}-\d{2})/;
 const REPEAT_RE = /🔁\s*every\s+(day|week|month|year|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*)/i;
 const IDEAS_NOTE = "Brainboard/Brainboard - Ideas.md";
+const HANDOFF_RE = /@claude\b|\[!claude\]/i;
+const HANDOFF_SEARCH = '/@claude|\\[!claude\\]/ -path:Archive';
 const MAX_CARD_TASKS = 5;
 const WEEK_AHEAD = 7;
 
@@ -310,8 +313,23 @@ module.exports = class BrainboardPlugin extends Plugin {
       lastSort: lsFm && lsFm.sorted ? String(lsFm.sorted) : null,
       calendar: await this.readCalendar(),
       ideas: this.countIdeas(),
+      handoffs: await this.countHandoffs(),
       progress: await this.readProgress(),
     };
+  }
+
+  /** Open @claude handoffs anywhere outside Archive/. Code spans and blocks are documentation, not requests. */
+  async countHandoffs() {
+    let n = 0;
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      if (f.path.startsWith("Archive/")) continue;
+      const text = (await this.app.vault.cachedRead(f))
+        .replace(/```[\s\S]*?```/g, "")
+        .replace(/`[^`\n]*`/g, "");
+      if (!HANDOFF_RE.test(text)) continue;
+      n += text.split(/\r?\n/).filter((l) => HANDOFF_RE.test(l)).length;
+    }
+    return n;
   }
 
   /** Items waiting in the Ideas note's Unsorted section. */
@@ -693,6 +711,18 @@ class Board extends MarkdownRenderChild {
       ideas.onclick = (e) => {
         e.preventDefault();
         this.app.workspace.openLinkText(IDEAS_NOTE, this.sourcePath, e.metaKey || e.ctrlKey);
+      };
+    }
+    if (data.handoffs) {
+      const h = meta.createEl("a", {
+        cls: "bb-pill",
+        href: "#",
+        text: `📌 ${data.handoffs} for Claude`,
+        attr: { "aria-label": "@claude handoffs: small ones go at the next sort, the rest wait for a session" },
+      });
+      h.onclick = (e) => {
+        e.preventDefault();
+        this.openSearch(HANDOFF_SEARCH);
       };
     }
     const pr = data.progress;
